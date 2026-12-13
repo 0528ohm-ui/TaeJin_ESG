@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>공정검사 입력 v2.56</title>
+<title>공정검사 입력 v2.57</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;font-family:'Malgun Gothic','맑은 고딕',sans-serif;background:#f0f2f5;color:#1e293b}
@@ -717,7 +717,7 @@ input.pt-inp.warn.adj-active{background:#fff7ed}
 <div id="main-screen" class="screen">
   <div class="hdr">
     <div>
-      <h1>공정검사 입력 <span class="badge">v2.56</span></h1>
+      <h1>공정검사 입력 <span class="badge">v2.57</span></h1>
       <div class="sub" id="hdr-sub">테스트 환경</div>
     </div>
     <div class="user-bar">
@@ -767,7 +767,7 @@ input.pt-inp.warn.adj-active{background:#fff7ed}
       <div class="card-title">부품 검색 → 탭 추가</div>
       <!-- 고객사 필터 -->
       <div style="margin-bottom:8px">
-        <label>고객사 필터 <span style="color:#94a3b8;font-weight:400">(선택)</span></label>
+        <label>고객사 선택</label>
         <select class="inp" id="customer-filter" onchange="filterParts(document.getElementById('part-search').value)" style="margin-top:4px">
           <option value="">전체</option>
         </select>
@@ -787,7 +787,7 @@ input.pt-inp.warn.adj-active{background:#fff7ed}
         </div>
         <!-- 금형호기 태그 (금형 2벌 이상일 때만 표시) -->
         <div id="pending-mold-row" style="display:none;margin-bottom:8px">
-          <label style="display:block;margin-bottom:5px">금형호기</label>
+          <label style="display:block;margin-bottom:5px">금형</label>
           <div id="pending-mold-tags" style="display:flex;gap:6px;flex-wrap:wrap"></div>
         </div>
         <div style="display:flex;gap:8px;align-items:flex-end">
@@ -825,7 +825,7 @@ input.pt-inp.warn.adj-active{background:#fff7ed}
           <input class="inp" id="insp-ho" type="text" inputmode="numeric" placeholder="예) 36, 45 …" style="margin-top:4px" onchange="persistDraft()">
         </div>
         <div>
-          <label>금형호기</label>
+          <label>금형</label>
           <select class="inp" id="insp-mold" style="margin-top:4px" onchange="persistDraft()"></select>
         </div>
       </div>
@@ -1862,7 +1862,7 @@ async function pcOpenTab(group, partId, ho) {
     if (!pendingSel) { pcOverride = null; return; }
     if (!pendingSel.moldNo) {
       document.getElementById('part-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      toast('금형호기를 선택하세요');
+      toast('금형을 선택하세요');
       return;
     }
   }
@@ -2123,7 +2123,7 @@ async function applyQrParams() {
 
   // 금형 2벌 이상인데 QR에 금형이 없으면 탭을 만들지 않고 사람이 고르도록 pending에서 멈춤
   if (pendingSel.moldCount >= 2 && !pendingSel.moldNo) {
-    toast('금형호기를 선택하세요');
+    toast('금형을 선택하세요');
     return;
   }
 
@@ -2619,7 +2619,7 @@ function showPending(label, pno) {
     moldRow.style.display = 'block';
     let tags = '';
     for (let i = 1; i <= pendingSel.moldCount; i++) {
-      tags += `<button class="mold-tag" data-mold="${i}호기" onclick="selectPendingMold('${i}호기')">${i}호기</button>`;
+      tags += `<button class="mold-tag" data-mold="${i}호기" onclick="selectPendingMold('${i}호기')">${moldLabel(i + '호기')}</button>`;   // [v2.57] 표시만 '1호'
     }
     tagsWrap.innerHTML = tags;
   }
@@ -2630,6 +2630,9 @@ function showPending(label, pno) {
     setTimeout(() => document.getElementById('pending-equip').focus(), 50);
   }
 }
+
+// [v2.57] 금형 표시 이름 — 저장 값('1호기')은 예전 기록·직전값·호기 매칭에 쓰이므로 그대로 두고 화면에만 '1호'
+function moldLabel(m) { return String(m || '').replace(/호기$/, '호'); }
 
 // 금형호기 태그 선택
 function selectPendingMold(moldNo, skipHo) {
@@ -2731,7 +2734,7 @@ async function confirmAddTab() {
 
   // 금형 2벌 이상인데 금형호기 선택 안 했으면 막기 (프레스 모드만)
   if (procMode === 'press' && sel.moldCount >= 2 && !moldNo) {
-    toast('금형호기를 선택하세요');
+    toast('금형을 선택하세요');
     return;
   }
 
@@ -3015,7 +3018,7 @@ function renderMoldSelect(t) {
   if (cur && !list.includes(cur)) list.push(cur);
 
   sel.innerHTML = `<option value="">${cnt >= 2 ? '선택 안 함' : '해당 없음'}</option>`
-    + list.map(m => `<option value="${m}">${m}</option>`).join('');
+    + list.map(m => `<option value="${m}">${moldLabel(m)}</option>`).join('');   // [v2.57] 표시만 '1호'
   sel.value = cur;
   sel.disabled = cnt < 2;
   sel.style.background = cnt < 2 ? '#f1f5f9' : '';
@@ -3259,7 +3262,7 @@ function renderTabBar() {
     if (t.equip) {
       hoMark = ` <span style="font-size:13px;background:#1e40af;color:#fff;padding:0 5px;border-radius:4px">설${t.equip}</span>`;
     } else if (t.moldCount >= 2 && t.moldNo) {
-      hoMark = ` <span style="font-size:13px;background:#1e40af;color:#fff;padding:0 5px;border-radius:4px">${t.moldNo}</span>`;
+      hoMark = ` <span style="font-size:13px;background:#1e40af;color:#fff;padding:0 5px;border-radius:4px">${moldLabel(t.moldNo)}</span>`;
     }
     return `<div class="tab ${i === activeTabIdx ? 'active' : ''}" onclick="switchTab(${i})">
       ${t.label}${sedongMark}${machMark}${hoMark}${grpMark}
