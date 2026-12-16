@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>출하검사 성적서 엑셀 다운로드 v0.54 (테스트용)</title>
+  <title>출하검사 성적서 엑셀 다운로드 v0.55 (테스트용)</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap">
   <style>
     *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -72,7 +72,7 @@
 <body>
 
 <div class="hdr">
-  <h1>📊 출하검사 성적서 엑셀 다운로드 <span style="font-size:11px;font-weight:600;color:#7dd3fc;background:rgba(255,255,255,.1);padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle">v0.54</span></h1>
+  <h1>📊 출하검사 성적서 엑셀 다운로드 <span style="font-size:11px;font-weight:600;color:#7dd3fc;background:rgba(255,255,255,.1);padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle">v0.55</span></h1>
   <p>출하의뢰서 → 프레스 + 가공 검사 자동 머지 → 다운로드</p>
 </div>
 
@@ -281,6 +281,8 @@ async function sbReqAll(path, pageSize = 1000){
 
 let _allShipDates = [];        // 출하일별 출하건수 [{date, count}]
 let _allShipments = [];        // 모든 shipment_history 행
+// [v0.55] 성적서 품번 칸에 출하 품번을 그대로 찍는 품번 (검사 데이터는 alias 로 연결된 qc_part 것 사용)
+const PRINT_SHIP_PN = new Set(['1973-375']);
 let _allParts = {};            // part_number → qc_part 한 행 매핑
 let _partAlias = {};           // 출하번호 → qc_part 번호 별칭 매핑
 let _lastInspByPartId = {};    // part_id → 가장 최근 검사
@@ -1336,7 +1338,9 @@ function fillSheet(ws, full, item, qaResp, inspector, shippingDate, signKangId, 
   ws.getCell('L9').value = parseInt(mm) || mm;
   ws.getCell('M9').value = parseInt(dd) || dd;
   ws.getCell('H10').value = p.part_name || '';
-  ws.getCell('H11').value = p.part_number || '';
+  // [v0.55] 출하 품번 그대로 성적서에 찍는 품번 (같은 제품인데 고객사가 품번별 성적서를 요구)
+  //   예: 1973-375 → 검사 데이터는 1973-370 것을 쓰고, 품번 칸만 1973-375
+  ws.getCell('H11').value = (!isPeriodic && s && PRINT_SHIP_PN.has(s.part_no)) ? s.part_no : (p.part_number || '');
   ws.getCell('H12').value = p.model || '';
   ws.getCell('H13').value = p.material || '';
   ws.getCell('J7').value = qaResp || '';
